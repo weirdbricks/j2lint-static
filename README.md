@@ -6,12 +6,12 @@ into a single static binary (Nuitka onefile, python-build-standalone on musl).
 ## Status
 
 - [x] Static binary for x86_64
-- [ ] Static binary for aarch64
+- [x] Static binary for aarch64 (built and smoke-tested on a native arm runner)
 - [ ] RPMs for both architectures
 
 ## Build
 
-    scripts/build.sh x86_64          # needs podman or docker; ~10+ min, RAM heavy
+    scripts/build.sh x86_64          # or aarch64 on an arm host; needs podman or docker; ~10+ min, RAM heavy
     scripts/smoke-test.sh dist/j2lint-static-x86_64
 
 Overrides: `J2LINT_REF` (default v1.3.0), `PBS_RELEASE`, `PYTHON_VER`.
