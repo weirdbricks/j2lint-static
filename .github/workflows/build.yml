@@ -53,8 +53,20 @@ jobs:
           path: dist/j2lint-static-${{ matrix.arch }}
           if-no-files-found: error
 
+  licenses:
+    needs: shellcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/collect-licenses.sh "$J2LINT_REF" THIRD_PARTY_LICENSES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: THIRD_PARTY_LICENSES
+          path: THIRD_PARTY_LICENSES
+          if-no-files-found: error
+
   rpm:
-    needs: static
+    needs: [static, licenses]
     strategy:
       fail-fast: false
       matrix:
@@ -71,6 +83,10 @@ jobs:
         with:
           name: j2lint-static-${{ matrix.arch }}
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: THIRD_PARTY_LICENSES
+          path: .
       - name: version
         run: |
           v=${J2LINT_REF#v}
@@ -80,7 +96,7 @@ jobs:
         run: |
           chmod +x dist/j2lint-static-${{ matrix.arch }}
           docker run --rm -v "$PWD:/w" -w /w docker.io/library/rockylinux:9 sh -c \
-            'dnf -y install rpm-build >/dev/null && scripts/build-rpm.sh dist/j2lint-static-${{ matrix.arch }} "$0" rpms' "$RPM_VERSION"
+            'dnf -y install rpm-build >/dev/null && scripts/build-rpm.sh dist/j2lint-static-${{ matrix.arch }} "$0" rpms THIRD_PARTY_LICENSES' "$RPM_VERSION"
           ls -l rpms
       - name: test rpm on EL9
         run: docker run --rm -v "$PWD:/w" -w /w docker.io/library/rockylinux:9 sh -c 'scripts/test-rpm.sh rpms/*.rpm'
@@ -121,7 +137,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [static, rpm, macos]
+    needs: [static, rpm, macos, licenses]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -131,7 +147,7 @@ jobs:
           path: artifacts
           merge-multiple: true
       - name: checksums
-        run: cd artifacts && chmod +x j2lint-static-* j2lint-macos-* && sha256sum j2lint-static-* j2lint-macos-* *.rpm | tee SHA256SUMS
+        run: cd artifacts && chmod +x j2lint-static-* j2lint-macos-* && sha256sum j2lint-static-* j2lint-macos-* *.rpm THIRD_PARTY_LICENSES | tee SHA256SUMS
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}

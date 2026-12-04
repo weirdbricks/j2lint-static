@@ -1,6 +1,6 @@
 # Repackages the prebuilt static j2lint binary. Nothing is compiled here.
 # rpmbuild -bb --define "_sourcedir DIR" --define "j2lint_version 1.3.0" j2lint.spec
-# DIR must contain: j2lint (the static binary) and LICENSE.j2lint
+# DIR must contain: j2lint (the static binary), LICENSE.j2lint and THIRD_PARTY_LICENSES
 %global debug_package %{nil}
 %global __strip /bin/true
 %global __os_install_post %{nil}
@@ -13,6 +13,7 @@ License:        MIT
 URL:            https://github.com/aristanetworks/j2lint
 Source0:        j2lint
 Source1:        LICENSE.j2lint
+Source2:        THIRD_PARTY_LICENSES
 AutoReqProv:    no
 
 %description
@@ -26,7 +27,9 @@ binary (Nuitka onefile, musl). It has no Python or library dependencies.
 %install
 install -D -m 0755 %{SOURCE0} %{buildroot}%{_bindir}/j2lint
 install -D -m 0644 %{SOURCE1} %{buildroot}%{_licensedir}/j2lint/LICENSE
+install -D -m 0644 %{SOURCE2} %{buildroot}%{_licensedir}/j2lint/THIRD_PARTY_LICENSES
 
 %files
 %license %{_licensedir}/j2lint/LICENSE
+%license %{_licensedir}/j2lint/THIRD_PARTY_LICENSES
 %{_bindir}/j2lint
