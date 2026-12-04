@@ -3,7 +3,11 @@
 Automation that builds [aristanetworks/j2lint](https://github.com/aristanetworks/j2lint)
 into a single static binary (Nuitka onefile, python-build-standalone on musl).
 
-Status: 1) x86_64 static binary - done. 2) aarch64 - todo. 3) RPMs - todo.
+## Status
+
+- [x] Static binary for x86_64
+- [ ] Static binary for aarch64
+- [ ] RPMs for both architectures
 
 ## Build
 
