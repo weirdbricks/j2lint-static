@@ -13,8 +13,14 @@ Status: 1) x86_64 static binary - done. 2) aarch64 - todo. 3) RPMs - todo.
 Overrides: `J2LINT_REF` (default v1.3.0), `PBS_RELEASE`, `PYTHON_VER`.
 CI (`.github/workflows/build.yml`) does the same and uploads the binary as an artifact.
 
-## Why the build looks odd
+## How it works
 
-See `build/build.sh` comments. In short: libpython.a plus every bundled C dependency is merged
-into one archive, gcc is wrapped to add `-static`, j2lint's on-disk rules and string-imported
-packages are included explicitly, and markupsafe's C speedups are removed.
+Nuitka does not support fully static builds of a standard Python out of the box, so the build
+does a few extra things (details in the comments of `build/build.sh`):
+
+- uses a musl build of Python from python-build-standalone and merges its bundled C libraries
+  into `libpython.a`
+- wraps gcc so every link step gets `-static`
+- includes j2lint's rule files and the packages they import by name, which Nuitka cannot detect
+- removes markupsafe's C speedups (pure-Python fallback is used)
+- caches compiled C objects with ccache, so repeat CI builds take about 1.5 minutes instead of 8
