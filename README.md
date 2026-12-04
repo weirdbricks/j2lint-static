@@ -8,7 +8,7 @@ into a single static binary (Nuitka onefile, python-build-standalone on musl).
 - [x] Static binary for x86_64
 - [x] Static binary for aarch64 (built and smoke-tested on a native arm runner)
 - [x] RPMs for both architectures (tested on EL9 and Amazon Linux 2023 in CI)
-- [ ] macOS binaries (x86_64, arm64), Nuitka onefile, not fully static (macOS has no static executables); pending first green run
+- [x] macOS binaries (x86_64, arm64), Nuitka onefile; links only Apple system libraries (macOS has no static executables)
 
 ## Build
 
