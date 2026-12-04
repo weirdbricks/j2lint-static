@@ -53,9 +53,48 @@ jobs:
           path: dist/j2lint-static-${{ matrix.arch }}
           if-no-files-found: error
 
+  rpm:
+    needs: static
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: j2lint-static-${{ matrix.arch }}
+          path: dist
+      - name: version
+        run: |
+          v=${J2LINT_REF#v}
+          case "$v" in ([0-9]*[!0-9.]*|"") echo "J2LINT_REF '$J2LINT_REF' is not a release tag"; exit 1;; esac
+          echo "RPM_VERSION=$v" >> "$GITHUB_ENV"
+      - name: build rpm (EL9 container)
+        run: |
+          chmod +x dist/j2lint-static-${{ matrix.arch }}
+          docker run --rm -v "$PWD:/w" -w /w docker.io/library/rockylinux:9 sh -c \
+            'dnf -y install rpm-build >/dev/null && scripts/build-rpm.sh dist/j2lint-static-${{ matrix.arch }} "$0" rpms' "$RPM_VERSION"
+          ls -l rpms
+      - name: test rpm on EL9
+        run: docker run --rm -v "$PWD:/w" -w /w docker.io/library/rockylinux:9 sh -c 'scripts/test-rpm.sh rpms/*.rpm'
+      - name: test rpm on Amazon Linux 2023
+        run: docker run --rm -v "$PWD:/w" -w /w public.ecr.aws/amazonlinux/amazonlinux:2023 sh -c 'scripts/test-rpm.sh rpms/*.rpm'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: j2lint-rpm-${{ matrix.arch }}
+          path: rpms/*.rpm
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: static
+    needs: [static, rpm]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -65,11 +104,11 @@ jobs:
           path: artifacts
           merge-multiple: true
       - name: checksums
-        run: cd artifacts && chmod +x j2lint-static-* && sha256sum j2lint-static-* | tee SHA256SUMS
+        run: cd artifacts && chmod +x j2lint-static-* && sha256sum j2lint-static-* *.rpm | tee SHA256SUMS
       - name: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" artifacts/* \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "Static j2lint ${J2LINT_REF} binaries (x86_64, aarch64). Verify with SHA256SUMS."
+            --notes "Static j2lint ${J2LINT_REF} binaries and RPMs (x86_64, aarch64). Verify with SHA256SUMS."

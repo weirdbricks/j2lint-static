@@ -7,7 +7,7 @@ into a single static binary (Nuitka onefile, python-build-standalone on musl).
 
 - [x] Static binary for x86_64
 - [x] Static binary for aarch64 (built and smoke-tested on a native arm runner)
-- [ ] RPMs for both architectures
+- [ ] RPMs for both architectures (built and tested on EL9 and Amazon Linux 2023 in CI; pending first green run)
 
 ## Build
 
