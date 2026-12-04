@@ -5,7 +5,9 @@
 # Usage: build/build-macos.sh <j2lint-source-dir> <output-file>
 # Needs python3 (3.13 from actions/setup-python) and Xcode command line tools (preinstalled).
 set -eu
-SRC=$1 OUT=$2
+SRC=$(cd "$1" && pwd)
+mkdir -p "$(dirname "$2")"
+OUT=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
 WORKDIR=$(mktemp -d)
 cp -R "$SRC" "$WORKDIR/src"
 python3 -m venv "$WORKDIR/venv"
