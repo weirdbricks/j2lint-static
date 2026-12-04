@@ -6,7 +6,13 @@ BIN=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
-file "$BIN" | grep -q "statically linked" || fail "not statically linked: $(file "$BIN")"
+if [ "$(uname -s)" = Darwin ]; then
+  # No static executables on macOS: allow only Apple system libraries.
+  bad=$(otool -L "$BIN" | tail -n +2 | awk '{print $1}' | grep -vE '^(/usr/lib/|/System/Library/)' || true)
+  [ -z "$bad" ] || fail "links non-system libraries: $bad"
+else
+  file "$BIN" | grep -q "statically linked" || fail "not statically linked: $(file "$BIN")"
+fi
 "$BIN" --version >/dev/null || fail "--version"
 
 # All built-in rules must be discoverable (they are loaded from disk at runtime).
