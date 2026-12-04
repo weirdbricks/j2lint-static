@@ -1,0 +1,46 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      j2lint_ref:
+        description: j2lint tag or branch to build
+        default: v1.3.0
+
+env:
+  J2LINT_REF: ${{ inputs.j2lint_ref || 'v1.3.0' }}
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -s sh build/build.sh build/wrapbin/* scripts/*.sh
+
+  static-x86_64:
+    needs: shellcheck
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: cache/x86_64
+          key: ccache-x86_64-${{ env.J2LINT_REF }}-${{ hashFiles('build/**', 'scripts/build.sh') }}
+          restore-keys: |
+            ccache-x86_64-${{ env.J2LINT_REF }}-
+            ccache-x86_64-
+      - name: build
+        run: |
+          start=$(date +%s)
+          scripts/build.sh x86_64
+          echo "build wall time: $(( $(date +%s) - start ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: scripts/smoke-test.sh dist/j2lint-static-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: j2lint-static-x86_64
+          path: dist/j2lint-static-x86_64
+          if-no-files-found: error
