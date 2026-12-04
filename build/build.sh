@@ -58,6 +58,10 @@ export PATH=/build/wrapbin:/venv/bin:"$PATH"
 
 # Nuitka uses ccache automatically when it is on PATH, with its cache under NUITKA_CACHE_DIR.
 export NUITKA_CACHE_DIR=/cache/nuitka
+# The compiler is our wrapbin/gcc script, whose mtime changes on every checkout; ccache's default
+# compiler_check (mtime+size) would then miss every time. Key on the real gcc version instead.
+CCACHE_COMPILERCHECK="string:$(/usr/bin/gcc -dumpfullversion)"
+export CCACHE_COMPILERCHECK
 mkdir -p "$NUITKA_CACHE_DIR"
 CCACHE_DIR=$NUITKA_CACHE_DIR/ccache ccache --zero-stats >/dev/null
 
@@ -70,4 +74,4 @@ cd /tmp
   --include-package-data=j2lint --include-data-files=/srcw/j2lint/rules/*.py=j2lint/rules/ \
   --output-filename="$OUT_NAME" --output-dir=/out /srcw/j2lint/__main__.py
 
-CCACHE_DIR=$NUITKA_CACHE_DIR/ccache ccache --show-stats
+CCACHE_DIR=$NUITKA_CACHE_DIR/ccache ccache --show-stats -v
